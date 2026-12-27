@@ -1,0 +1,142 @@
+/* Profile pages: a banner with the picture and a big name, then rows of tiles and songs. */
+.profile-page {
+  display: grid;
+  gap: 38px;
+}
+.profile-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(18px, 3vw, 34px);
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 3vw, 36px) clamp(18px, 2.4vw, 30px);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 60% 120% at 0 0, rgb(200 247 60 / 0.3), transparent 75%),
+    radial-gradient(ellipse 70% 130% at 100% 0, rgb(255 92 171 / 0.38), transparent 75%),
+    #1a1b1b;
+}
+.profile-hero .avatar {
+  width: clamp(104px, 15vw, 200px) !important;
+  height: clamp(104px, 15vw, 200px) !important;
+  border: 0;
+  box-shadow: 0 16px 50px rgb(0 0 0 / 0.55);
+}
+.profile-hero-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.profile-hero p {
+  margin: 0;
+}
+.profile-hero h1 {
+  margin: 0;
+  font-size: clamp(34px, 6.4vw, 88px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.profile-hero .profile-meta {
+  color: #dcded9;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.profile-actions .account-btn {
+  min-height: 40px;
+}
+
+.profile-section {
+  display: grid;
+  gap: 16px;
+}
+.profile-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile-section h2 {
+  margin: 0;
+  font-size: clamp(19px, 1.7vw, 25px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.profile-section-head p {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+.profile-more {
+  flex: none;
+  padding: 6px 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+.profile-more:hover,
+.profile-more:focus-visible {
+  color: var(--accent);
+}
+
+.profile-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 43%), 1fr));
+  gap: 6px;
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.profile-tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.profile-tile:hover,
+.profile-tile:focus-visible {
+  outline: none;
+  background: rgb(255 255 255 / 0.09);
+}
+.profile-tile-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1c2110, #3b4a17 55%, #7d2f58);
+  font-size: 44px;
+  font-weight: 700;
+}
+.profile-tile[data-round] .profile-tile-art {
+  border-radius: 50%;
+}
+.profile-tile-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-tile-name,
+.profile-tile-kind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-tile-name {
+  font-weight: 500;
+}
+.profile-tile-kind {
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
