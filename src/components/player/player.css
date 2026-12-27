@@ -1,0 +1,635 @@
+/*
+ * Music player (MusicPlayer.tsx): a box at the right of the page on wide
+ * screens, tucked away to a disc on the right edge; on phones a floating pill
+ * that opens into the box. Dark glass, white text, lime for what is on, pink
+ * for hearts and problems.
+ *
+ * --player-w is the room the open box takes at the side, --player-h the room
+ * the pill takes at the bottom; pages and the hero's bar keep clear of both.
+ */
+:root {
+  --player-w: 0px;
+  --player-h: 0px;
+}
+@media (min-width: 901px) {
+  :root:has(.player[data-view="box"]) {
+    --player-w: 364px;
+  }
+  /* Minimised: the strip at the foot of the window. */
+  :root:has(.player[data-view="mini"][data-kind="spotify"]) {
+    --player-h: 94px;
+  }
+  :root:has(.player[data-view="mini"][data-kind="youtube"]) {
+    --player-h: 214px;
+  }
+}
+@media (max-width: 900px) {
+  :root:has(.player) {
+    --player-h: calc(84px + env(safe-area-inset-bottom));
+  }
+  :root:has(.player[data-kind="spotify"]) {
+    --player-h: calc(172px + env(safe-area-inset-bottom));
+  }
+  :root:has(.player[data-kind="youtube"]) {
+    --player-h: calc(300px + env(safe-area-inset-bottom));
+  }
+}
+
+.player {
+  position: fixed;
+  z-index: 1150;
+  line-height: 1.2;
+}
+.player[data-view="box"] {
+  top: calc(var(--header-h) + 14px);
+  right: 14px;
+  /* A column whose rows keep their height: what doesn't fit is scrolled to, never squeezed. */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 336px;
+  max-height: calc(100dvh - var(--header-h) - 28px);
+  padding: 14px 16px 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--smoke-gray) transparent;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 100% 45% at 0 0, rgb(200 247 60 / 0.12), transparent),
+    radial-gradient(ellipse 100% 45% at 100% 100%, rgb(255 92 171 / 0.14), transparent),
+    #111213;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+  animation: player-in 0.5s var(--ease-out-ui) both;
+}
+@keyframes player-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+.player[data-view="box"] > * {
+  flex: none;
+}
+.player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  color: var(--muted);
+}
+.player-close {
+  margin-right: -8px;
+}
+.player-eq {
+  margin-right: 0.6em;
+}
+.player[data-state="playing"] .player-eq {
+  display: inline-flex;
+}
+.player[data-buffering] .player-eq i {
+  animation-play-state: paused;
+}
+
+.player-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0d0e0c, #242b12 60%, #5a2440);
+}
+.player-art img:not(.player-art-logo) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.player-art-logo {
+  width: auto;
+  height: 62%;
+}
+/* The big artwork gives way first on short windows, so the controls stay in view. */
+.player[data-view="box"] > .player-art {
+  align-self: center;
+  width: min(100%, max(120px, 100dvh - var(--header-h) - 320px));
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+/* The embed's own page is light: matching it keeps its rounded corners see-through instead of white. */
+.player .external-player iframe {
+  color-scheme: light;
+}
+/* Spotify's own player: a slim strip below everything else in the same box. */
+.player .external-player-spotify {
+  height: 80px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.player .external-player-spotify iframe {
+  display: block;
+  width: 100%;
+  height: 80px;
+}
+/* YouTube's: the video takes the artwork's place (never under 200 × 200, YouTube's minimum). */
+.player[data-view="box"] .player-head {
+  order: -2;
+}
+.player .external-player-youtube {
+  order: -1;
+  align-self: center;
+  width: 100%;
+  min-width: 200px;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.player[data-view="box"] .external-player-youtube {
+  height: clamp(200px, 100dvh - var(--header-h) - 320px, 302px);
+}
+
+.player-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.player-now-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.player-now .player-title {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+.player-title,
+.player-artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.player-artist,
+.player-muted,
+.player-time {
+  color: var(--muted);
+}
+.player-error {
+  margin: 0;
+  color: var(--pink);
+  line-height: 1.4;
+}
+.player-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+}
+.player-actions .row-icon {
+  width: 38px;
+  height: 38px;
+}
+/* The menu opens over the whole width of the box. */
+.player-actions .add-menu {
+  width: 270px;
+  max-width: calc(100vw - 60px);
+  scroll-margin: 12px;
+}
+.player-hint {
+  margin: 0;
+}
+
+/* Icon buttons: no chrome; lime when hovered or on. */
+.player-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: color 0.15s, opacity 0.15s, transform 0.15s;
+}
+.player-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.player-icon:focus-visible,
+.player-mini-open:focus-visible,
+.player-queue-toggle:focus-visible,
+.player-queue-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.player-icon[aria-pressed="true"] {
+  color: var(--accent);
+}
+.player-mode[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.player-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.player-play {
+  width: 54px;
+  height: 54px;
+  background: var(--accent);
+  color: #0a0a0b;
+}
+.player-play svg {
+  width: 24px;
+  height: 24px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .player-icon:not(:disabled):not(.player-play):hover {
+    color: var(--accent);
+  }
+  .player-play:hover {
+    transform: scale(1.05);
+  }
+}
+.player[data-buffering] .player-play {
+  animation: player-wait 1s ease-in-out infinite alternate;
+}
+@keyframes player-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.player-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.player-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.player-volume {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  margin-left: -10px;
+}
+.player-queue-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.player-queue-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+/* Seek and volume: a 2px line (pink up to the value), a small thumb on hover or focus. */
+.player-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.player-time {
+  flex: none;
+  min-width: 3.2ch;
+  font-variant-numeric: tabular-nums;
+}
+.player-duration {
+  text-align: right;
+}
+.player-range {
+  --p: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* A 24px target (Phase 5.4) that takes the same 18px of layout: the track is drawn at its centre. */
+  height: 24px;
+  margin: -3px 0;
+  background: linear-gradient(to right, var(--accent) 0 calc(var(--p) * 100%), rgb(255 255 255 / 0.2) 0) center / 100% 4px no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.player-range:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.player-range:focus {
+  outline: none;
+}
+.player-range::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft-white);
+  opacity: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: opacity 0.15s;
+}
+.player-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft-white);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.player-range:hover::-webkit-slider-thumb,
+.player-range:focus-visible::-webkit-slider-thumb,
+.player-range:active::-webkit-slider-thumb {
+  opacity: 1;
+}
+.player-range:hover::-moz-range-thumb,
+.player-range:focus-visible::-moz-range-thumb,
+.player-range:active::-moz-range-thumb {
+  opacity: 1;
+}
+.player-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgb(255 92 171 / 0.35);
+}
+.player-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px rgb(255 92 171 / 0.35);
+}
+.player-volume-range {
+  max-width: 120px;
+}
+/* Where the page can't change volume (iOS: hardware buttons only), keep just mute. */
+:root[data-fixed-volume] .player-volume-range {
+  display: none;
+}
+
+
+.player-queue {
+  margin: 0 -10px;
+  padding: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--smoke-gray) transparent;
+}
+.player-queue-item {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+}
+.player-queue-play {
+  display: grid;
+  grid-template-columns: 2.4ch 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px 6px 14px;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.player-queue-index {
+  display: inline-flex;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.player-queue-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.player-queue-text > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.player-queue-time {
+  font-variant-numeric: tabular-nums;
+}
+/* Deleted or unpublished since the queue was loaded: kept in place, but quiet and not playable. */
+.player-queue-item[data-unavailable] .player-queue-play {
+  opacity: 0.4;
+  cursor: default;
+}
+.player-queue-item[data-unavailable] .player-queue-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.player-queue-item[aria-current] .player-queue-title {
+  color: var(--accent);
+}
+.player-queue-remove {
+  color: var(--muted);
+}
+/* The current row has no remove button: keep its time aligned with the others. */
+.player-queue-item[aria-current] {
+  padding-right: 38px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .player-queue-play:not(:disabled):hover .player-queue-title {
+    color: var(--accent);
+  }
+  .player-queue-remove {
+    opacity: 0;
+  }
+  .player-queue-item:hover .player-queue-remove,
+  .player-queue-remove:focus-visible {
+    opacity: 1;
+  }
+}
+
+
+.player-queue-play .player-art {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+}
+
+/* Tucked away. Wide screens: a disc on the right edge, its ring showing progress. */
+.player-mini {
+  --p: 0;
+}
+.player-mini-open {
+  cursor: pointer;
+  text-align: left;
+}
+@media (min-width: 901px) {
+  .player[data-view="mini"] {
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+  }
+  .player-mini {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 7px 7px 9px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 40px;
+    background: rgb(17 18 19 / 0.94);
+  }
+  .player-mini-open {
+    padding: 3px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 360deg), rgb(255 255 255 / 0.16) 0);
+  }
+  .player-mini .player-art {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+  }
+  .player-mini-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .player-mini .player-play {
+    width: 40px;
+    height: 40px;
+  }
+  /* Minimised, the song goes on in its own player, which its service doesn't allow to be hidden. */
+  .player[data-view="mini"] .external-player {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    width: 300px;
+  }
+  /* A transform would make the disc, not the window, what the strip is placed against. */
+  .player[data-view="mini"]:not([data-kind="aqsh"]) {
+    top: calc(50% - 60px);
+    transform: none;
+  }
+}
+
+/* Phones: a floating pill, and the box as a card that slides up. */
+@media (max-width: 900px) {
+  .player[data-view="mini"] {
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(320px, calc(100vw - 20px));
+  }
+  .player-mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px 7px 7px;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 18px;
+    background:
+      linear-gradient(90deg, var(--accent) calc(var(--p) * 100%), transparent 0) 0 100% / 100% 2px no-repeat,
+      #151617;
+    box-shadow: 0 14px 40px -10px rgb(0 0 0 / 0.9);
+  }
+  .player-mini-open {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+  .player-mini .player-art {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  .player-mini-text {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .player-mini .player-play {
+    width: 46px;
+    height: 46px;
+  }
+  .player[data-view="box"] {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 460px;
+    margin-left: auto;
+    max-height: calc(100dvh - var(--header-h) - 16px);
+    animation-name: player-up;
+  }
+  .player[data-view="box"] > .player-art {
+    width: min(78%, max(120px, 100dvh - var(--header-h) - 360px));
+  }
+  /* An embed under the pill, always in view. */
+  .player[data-view="mini"]:not([data-kind="aqsh"]) {
+    display: grid;
+    gap: 8px;
+  }
+  .player-icon,
+  .player-actions .row-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .player-play {
+    width: 56px;
+    height: 56px;
+  }
+  /* Touch: no hover, so the thumb and the remove button always show. */
+  .player-range::-webkit-slider-thumb {
+    opacity: 1;
+  }
+  .player-range::-moz-range-thumb {
+    opacity: 1;
+  }
+  .player-queue-remove {
+    opacity: 1;
+  }
+}
+@keyframes player-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+/* The hero and the pages keep clear of the open box. */
+.account-page {
+  margin-right: var(--player-w);
+}
+:root:has(.player[data-view="box"]) .site-page {
+  max-width: calc(100% - var(--player-w));
+  margin-right: max(var(--player-w), (100% - 1240px) / 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player,
+  .player[data-view="box"],
+  .player[data-buffering] .player-play {
+    animation: none;
+  }
+}

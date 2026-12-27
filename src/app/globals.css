@@ -1,0 +1,718 @@
+@import "tailwindcss";
+
+/*
+ * The site's look: black ground, white text, lime for whatever is active or
+ * playing, pink as the second colour (hearts, highlights, errors). Montserrat
+ * like the logo's "MUSIC", a high-contrast serif for titles.
+ * Logo files: brand/make-logo.mjs.
+ */
+:root {
+  /* Theme palette */
+  --charcoal: #0a0a0b;
+  --fog-black: #161718;
+  --smoke-gray: #2c2e2b;
+  --lime: #c8f73c;
+  --pink: #ff5cab;
+  --soft-white: #ffffff;
+
+  /* Two-colour edges: lime up-left, pink down-right. */
+  --edge-lime: var(--lime);
+  --edge-pink: var(--pink);
+  --edge-text: -0.07em -0.02em 0 rgb(200 247 60 / 0.85), 0.07em 0.02em 0 rgb(255 92 171 / 0.85);
+  --edge-box: -2px -1px 0 var(--edge-lime), 2px 1px 0 var(--edge-pink);
+
+  /* Black, with a breath of lime from the top left and pink from the bottom right. */
+  --brand-ground:
+    radial-gradient(ellipse 70% 60% at -5% -5%, rgb(200 247 60 / 0.1), transparent 70%),
+    radial-gradient(ellipse 80% 75% at 105% 105%, rgb(255 92 171 / 0.16), transparent 72%),
+    #0a0a0b;
+
+  /* Roles */
+  --background: var(--charcoal);
+  --surface: var(--fog-black);
+  --foreground: var(--soft-white);
+  --muted: #a9aba6;
+  --accent: var(--lime);
+  --fs-ui: clamp(13px, 0.875vw, 15px);
+  --gutter: 13px;
+  --header-h: 92px;
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --fs-ui: min(0.8vw, 24px);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --gutter: 11px;
+    --header-h: 74px;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-display);
+}
+
+html {
+  background: var(--background);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: var(--fs-ui);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  isolation: isolate;
+}
+/* The gradient fills the window and stays put while pages scroll. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--brand-ground);
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--charcoal);
+}
+
+/*
+ * Personal hero colours (Phase 5.3): registered so they can be transitioned. Initial values are the
+ * default hero's own fog and accent colours.
+ */
+@property --atm-shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(34 38 26);
+}
+@property --atm-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(255 92 171 / 0.06);
+}
+@property --mood-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c8f73c;
+}
+
+@layer components {
+  /* 8-column edge grid shared by the header and the hero bar (4 columns on mobile). */
+  .edge-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .col-brand { grid-column: 1 / 7; }
+  .col-title { grid-column: 1 / 5; }
+  .col-nav { grid-column: 7; }
+  .col-end { grid-column: 8; }
+
+  @media (max-width: 768px) {
+    .edge-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20% 24%;
+    }
+    .col-brand,
+    .col-title { grid-column: 1 / 3; }
+    .col-nav { grid-column: 3; }
+    .col-end { grid-column: 4; }
+  }
+
+  .edge-cell {
+    padding: 12px var(--gutter);
+  }
+  .edge-cell-bottom {
+    padding: 0 var(--gutter);
+    line-height: 1;
+  }
+  @media (max-width: 768px) {
+    .edge-cell-bottom {
+      min-height: 44px;
+      align-content: center;
+      line-height: 1.1;
+    }
+  }
+
+  /* Minimal text link / button: no chrome, accent on hover, accent dot when active. */
+  .edge-link {
+    position: relative;
+    display: inline-block;
+    margin: -3px;
+    padding: 3px;
+    color: var(--foreground);
+    line-height: 1.1;
+    cursor: pointer;
+    transition: color 0.15s, text-shadow 0.15s;
+  }
+  .edge-link:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .edge-link:hover {
+      text-shadow: var(--edge-text);
+    }
+  }
+  .edge-link.is-active::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: -1px -0.5px 0 var(--edge-lime), 1px 0.5px 0 var(--edge-pink);
+    /* --dot is tweened by the entrance animation. */
+    transform: translateY(-50%) scale(var(--dot, 1));
+  }
+
+  /* The bar across the top: the logo, the pages, the account. Solid, so what scrolls under it never shows through its text. */
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    height: var(--header-h);
+    padding-inline: max(var(--gutter), min(2.2vw, 40px));
+    background: #0a0a0b;
+    border-bottom: 1px solid;
+    border-image: linear-gradient(90deg, var(--lime), rgb(255 255 255 / 0.25) 45%, var(--pink)) 1;
+  }
+  .site-header-brand {
+    margin-right: auto;
+  }
+  /* The full logo (AQSH MUSIC). */
+  .brand-logo {
+    display: block;
+    width: auto;
+    height: calc(var(--header-h) - 14px);
+  }
+  .site-header-nav .edge-link {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 clamp(9px, 1.6vw, 24px);
+    font-size: 1.05em;
+  }
+  .site-header-nav .edge-link.is-active::before {
+    top: auto;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%) scale(var(--dot, 1));
+  }
+  .site-header-search {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0 clamp(0px, 1.2vw, 16px);
+    font-size: 1.05em;
+  }
+  @media (max-width: 600px) {
+    .site-header-search span {
+      display: none;
+    }
+  }
+  @media (max-width: 360px) {
+    .site-header-nav .edge-link {
+      padding-inline: 6px;
+    }
+  }
+  .profile-box {
+    position: relative;
+  }
+  .site-header-profile .avatar {
+    border: 2px solid var(--accent);
+  }
+  .profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: -8px;
+    width: min(260px, calc(100vw - 24px));
+    padding: 8px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 14px;
+    background: #1a1b1b;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.7);
+    font-size: 1.05em;
+  }
+  .profile-menu p {
+    margin: 0 0 6px;
+    padding: 10px 14px 12px;
+    overflow: hidden;
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+    color: var(--accent);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .profile-menu a,
+  .profile-menu button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .profile-menu a:hover,
+  .profile-menu a:focus-visible,
+  .profile-menu button:hover,
+  .profile-menu button:focus-visible {
+    outline: none;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .site-header-profile {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 -10px 0 clamp(0px, 1vw, 16px);
+    padding: 0;
+  }
+
+  /*
+   * Floating collage. --L sizes the tiles (visible height of the scene; wide
+   * screens zoom in). --Lx / --Ly place them, so portrait screens can spread
+   * the sphere vertically without changing tile size.
+   */
+  .collage {
+    position: absolute;
+    inset: 0;
+    /* The sphere turns by drag: no panning here, pinch-zoom stays available. */
+    touch-action: pinch-zoom;
+    cursor: grab;
+    --L: max(100dvh, calc(100vw / 1.46));
+    --Lx: var(--L);
+    --Ly: var(--L);
+  }
+  /*
+   * Portrait (phones, tablets upright): size from the width so the dominant
+   * 16:9 piece spans ~92% of the screen on every phone, capped by height on
+   * tablets. Vertical spread always fills the screen, keeping the collage
+   * full-bleed rather than a cluster floating in the middle.
+   */
+  @media (max-aspect-ratio: 1/1) {
+    .collage {
+      --L: min(197vw, 110dvh);
+      --Ly: max(var(--L), 100dvh);
+    }
+  }
+  .collage-tile {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    height: calc(var(--L) * 0.3);
+    width: calc(var(--L) * 0.3 * var(--ratio));
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--surface);
+    cursor: pointer;
+    transform-origin: center;
+    /* No transform transition: useCollageSphere moves tiles along the sphere every frame. */
+  }
+  /*
+   * Floating motion (useFloatingArtwork) writes `translate` on every tile and
+   * `scale` on the artwork inside, each frame. Own compositor layers keep that
+   * to compositing only: without them the grain overlay and the fog blur
+   * repaint every frame (measured 28 → 142 fps at 1440×900, headless Edge).
+   * Trade-off: inside layers, the fine film grain renders a touch softer
+   * (not visible at 1×; compared side by side in Phase 2.2 QA).
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .collage-tile {
+      will-change: translate;
+    }
+    .collage-tile > * {
+      will-change: scale;
+    }
+  }
+
+  /* Placeholder art: generated gradient + vignette + film grain. */
+  .artwork-generated {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .artwork-generated::before,
+  .artwork-generated::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .artwork-generated::before {
+    background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.32));
+  }
+  .artwork-generated::after {
+    opacity: 0.35;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /*
+   * Fog: smoke-coloured haze banding the top and bottom of the hero, with fine
+   * grain. Sits behind the artwork and stays deliberately faint.
+   */
+  .hero-fog {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .hero-fog::before {
+    content: "";
+    position: absolute;
+    inset: -120px;
+    filter: blur(80px);
+    background:
+      radial-gradient(ellipse 60% 45% at 18% 4%, rgb(34 38 26 / 0.75), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 86% 100%, rgb(34 38 26 / 0.7), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 70% 8%, rgb(255 92 171 / 0.06), transparent 70%);
+  }
+  /*
+   * Personal hero (Phases 5.2–5.3). The listener's mood fog (.hero-atmosphere, same shape as the
+   * default fog above) fades in over it while the default fades out, and its colours glide from the
+   * default ones (registered properties, see the top of this file). The default rules above are left
+   * exactly as they were, so the default hero is unchanged.
+   */
+  .hero-fog::before {
+    transition: opacity 1.4s var(--ease-out-ui);
+  }
+  [data-atmosphere] > .hero-fog::before {
+    opacity: 0;
+  }
+  .hero-atmosphere {
+    position: absolute;
+    inset: -120px;
+    filter: blur(80px);
+    background:
+      radial-gradient(ellipse 60% 45% at 18% 4%, color-mix(in srgb, var(--atm-shade) 75%, transparent), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 86% 100%, color-mix(in srgb, var(--atm-shade) 70%, transparent), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 70% 8%, var(--atm-glow), transparent 70%);
+    opacity: 1;
+    transition: opacity 1.4s var(--ease-out-ui);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  /* The mood's accent stands in for the lime inside the hero (and its cursor caption). */
+  section[data-atmosphere],
+  .cursor-caption[data-atmosphere] {
+    --accent: var(--mood-accent);
+    transition:
+      --atm-shade 1.6s var(--ease-out-ui),
+      --atm-glow 1.6s var(--ease-out-ui),
+      --mood-accent 1.6s var(--ease-out-ui);
+  }
+  .cursor-caption[data-atmosphere] {
+    transition:
+      opacity 0.3s var(--ease-out-ui),
+      --mood-accent 1.6s var(--ease-out-ui);
+  }
+  .hero-fog::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Fades so images dissolve into the background under the edge UI. */
+  .edge-fade {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 1000;
+    pointer-events: none;
+    /* The page's own gradient, lined up with the window, so images dissolve into it. */
+    background: var(--brand-ground) 0 0 / 100vw 100dvh no-repeat;
+  }
+  /*
+   * Each fade holds near-solid behind its UI text (header: up to 3 nav lines;
+   * bar: one line or the 44px touch row), then eases out. The eased part is
+   * capped by viewport height so short landscape screens keep their artwork.
+   */
+  .edge-fade-top {
+    --ink: var(--header-h);
+    top: 0;
+    height: calc(var(--ink) + min(170px, 18dvh));
+    mask-image: linear-gradient(
+      #000 0,
+      rgb(0 0 0 / 0.9) var(--ink),
+      rgb(0 0 0 / 0.55) calc(var(--ink) + min(170px, 18dvh) * 0.35),
+      rgb(0 0 0 / 0.2) calc(var(--ink) + min(170px, 18dvh) * 0.7),
+      transparent 100%
+    );
+  }
+  .edge-fade-bottom {
+    /* Above the music player when there is one (--player-h, see player.css). */
+    bottom: var(--player-h, 0px);
+    height: calc(3.4em + min(110px, 14dvh));
+    background-position: 0 100%;
+    mask-image: linear-gradient(
+      to top,
+      #000 0,
+      rgb(0 0 0 / 0.9) 3.4em,
+      rgb(0 0 0 / 0.5) calc(3.4em + min(110px, 14dvh) * 0.4),
+      transparent 100%
+    );
+  }
+
+  /*
+   * Entrance animation (see useHeroIntro). Until scripts take over, everything
+   * marked data-reveal is held invisible, so the final frame never flashes
+   * before the intro. The hold is an animation, not a plain opacity rule: if
+   * scripts never run, it fades the page in by itself after 3.5s. Without
+   * scripting at all the media query is false and nothing is hidden.
+   */
+  @keyframes intro-failsafe {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (scripting: enabled) {
+    body:has([data-intro="pending"]) [data-reveal] {
+      animation: intro-failsafe 0.8s 3.5s both;
+    }
+  }
+  /* While the timeline runs, tile transitions would fight its tweens. */
+  [data-intro] .collage-tile {
+    transition: none;
+  }
+
+  /*
+   * Artwork light and hover (useArtworkHover). A soft pink light sits in
+   * each frame, invisible until hovered (it follows the mouse via --lx / --ly,
+   * a translate in % of the tile) or playing (a slow pulse). On its own layer
+   * only while lit, so moving it never repaints the artwork.
+   */
+  .collage-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, rgb(255 92 171 / 0.4), rgb(255 92 171 / 0.12) 55%, transparent);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transform: translate(var(--lx, 0%), var(--ly, 0%));
+    transition: opacity 0.6s var(--ease-out-ui);
+  }
+  .collage-tile[data-lit]::after,
+  .collage-tile[data-playing]::after {
+    will-change: transform, opacity;
+  }
+  .collage-tile[data-playing]::after {
+    animation: artwork-playing 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes artwork-playing {
+    from { opacity: 0.35; }
+    to { opacity: 0.85; }
+  }
+
+  [data-atmosphere] .collage-tile::after {
+    background: radial-gradient(circle closest-side, color-mix(in srgb, var(--mood-accent) 40%, transparent), color-mix(in srgb, var(--mood-accent) 12%, transparent) 55%, transparent);
+  }
+  /* A tile's new artwork fades in over the old once it has loaded (TileArt, Phase 5.3). */
+  /* More specific than the hover rule (.collage-tile > *), whose filter transition it keeps. */
+  .collage-tile > .tile-art-incoming {
+    position: absolute;
+    inset: 0;
+    display: block;
+    opacity: 0;
+    transition:
+      opacity 0.9s var(--ease-out-ui) var(--swap-delay, 0ms),
+      filter 0.6s var(--ease-out-ui);
+  }
+  .collage-tile > .tile-art-incoming[data-ready] {
+    opacity: 1;
+    /* Ready from the start (generated art, a cached image): still fade in, from nothing. */
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-atmosphere] .collage-tile[data-hover] {
+      box-shadow: var(--edge-box), 0 24px 64px -26px color-mix(in srgb, var(--mood-accent) 42%, transparent);
+    }
+    .collage-tile {
+      box-shadow: -2px -1px 0 transparent, 2px 1px 0 transparent, 0 24px 64px -26px rgb(255 92 171 / 0);
+      transition: box-shadow 0.6s var(--ease-out-ui);
+    }
+    .collage-tile > * {
+      transition: filter 0.6s var(--ease-out-ui);
+    }
+    /* Hovered or in front: the lime / pink edges. Hovered: a low pink glow, a touch brighter. */
+    .collage-tile[data-current] {
+      box-shadow: var(--edge-box), 0 24px 64px -26px rgb(255 92 171 / 0);
+    }
+    .collage-tile[data-hover] {
+      box-shadow: var(--edge-box), 0 24px 64px -26px rgb(255 92 171 / 0.42);
+    }
+    .collage-tile[data-hover] > * {
+      filter: brightness(1.08);
+    }
+    .collage-tile[data-hover]::after {
+      opacity: 1;
+    }
+  }
+
+  @media not ((hover: hover) and (pointer: fine)) {
+    .collage-tile[data-current] {
+      box-shadow: var(--edge-box);
+    }
+  }
+
+  /* Hover label trailing the mouse: two short lines of text, no box. */
+  .cursor-caption {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1200;
+    display: grid;
+    gap: 0.2em;
+    line-height: 1.15;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    /* Dark halo: the label must read over light, pink artwork too. */
+    text-shadow:
+      0 0 2px rgb(10 10 11 / 0.55),
+      0 1px 10px rgb(10 10 11 / 0.9),
+      0 0 22px rgb(10 10 11 / 0.55);
+    transition: opacity 0.3s var(--ease-out-ui);
+    will-change: transform, opacity;
+  }
+  .cursor-caption[data-visible] {
+    opacity: 1;
+  }
+  .cursor-caption-meta {
+    display: flex;
+    gap: 0.75em;
+    color: rgb(255 255 255 / 0.72);
+  }
+  .cursor-caption-verb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    color: var(--foreground);
+  }
+  /* Pink only on the marks, never on text that may sit over pink artwork. */
+  .cursor-caption-play {
+    width: 0;
+    height: 0;
+    border-block: 0.32em solid transparent;
+    border-left: 0.5em solid var(--accent);
+    filter: drop-shadow(0 0 3px rgb(10 10 11 / 0.8));
+  }
+  .cursor-caption[data-verb="view"] .cursor-caption-play,
+  .cursor-caption[data-playing] .cursor-caption-play {
+    display: none;
+  }
+  @media (hover: none) {
+    .cursor-caption {
+      display: none;
+    }
+  }
+
+  /* Equaliser mark for the playing state (caption and hero bar). */
+  .eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.7em;
+    color: var(--accent);
+  }
+  .eq i {
+    width: 2px;
+    height: 100%;
+    background: currentColor;
+    transform-origin: bottom;
+    animation: eq-bar 1s ease-in-out infinite alternate;
+  }
+  .eq i:nth-child(2) { animation-duration: 0.7s; }
+  .eq i:nth-child(3) { animation-duration: 1.3s; }
+  @keyframes eq-bar {
+    from { transform: scaleY(0.25); }
+    to { transform: scaleY(1); }
+  }
+  .cursor-caption[data-playing] .eq,
+  [data-playing] .hero-eq {
+    display: inline-flex;
+  }
+  .hero-eq {
+    margin-right: 0.55em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .collage-tile,
+    .edge-link,
+    .collage-tile > .tile-art-incoming,
+    .hero-atmosphere,
+    .hero-fog::before,
+    section[data-atmosphere] {
+      transition: none;
+    }
+    .eq i {
+      animation: none;
+      transform: scaleY(0.6);
+    }
+    .collage-tile[data-playing]::after {
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Short screens (a phone on its side) keep their room for the page. */
+@media (max-height: 480px) {
+  :root {
+    --header-h: 62px;
+  }
+}
+
+/*
+ * Room for the player (player.css): the hero's bottom bar rises above the pill on phones and stops
+ * short of the box on wide screens. Unlayered on purpose: it must win over the utility classes.
+ * On phones the fade reaches down behind the pill.
+ */
+:root:has(.player) .hero-bar {
+  bottom: 0;
+  right: var(--player-w);
+  transform: translateY(calc(-1 * var(--player-h)));
+}
+:root:has(.player) .edge-fade-bottom {
+  bottom: 0;
+  height: calc(3.4em + var(--player-h) + min(110px, 14dvh));
+  mask-image: linear-gradient(
+    to top,
+    #000 0,
+    rgb(0 0 0 / 0.9) calc(3.4em + var(--player-h)),
+    rgb(0 0 0 / 0.5) calc(3.4em + var(--player-h) + min(110px, 14dvh) * 0.4),
+    transparent 100%
+  );
+}

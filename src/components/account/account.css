@@ -1,0 +1,654 @@
+/*
+ * Account and sign-in pages (Phase 4.1), in the site's language: charcoal
+ * ground, one typeface at one size and weight, hairline fields, lime for
+ * focus and the primary action, pink for hearts and errors.
+ */
+
+.account-page {
+  display: grid;
+  justify-items: center;
+  min-height: 100dvh;
+  /* Clear the fixed header and the music player. */
+  padding: calc(var(--header-h) + clamp(28px, 7dvh, 72px)) var(--gutter) calc(var(--player-h) + 48px);
+}
+
+.account-card {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  width: min(380px, 100%);
+}
+
+.account-head {
+  display: grid;
+  gap: 6px;
+}
+.account-title {
+  font: 400 clamp(28px, 2.4vw, 40px) / 1.12 var(--font-display), serif;
+  letter-spacing: 0;
+  margin: 0;
+}
+.account-muted,
+.account-intro {
+  color: var(--muted);
+}
+.account-intro {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.account-form {
+  display: grid;
+  gap: 20px;
+}
+.account-form[aria-busy="true"] {
+  cursor: progress;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.field-label {
+  color: var(--muted);
+}
+.field-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+  transition: border-color 0.15s;
+}
+.field-input:hover {
+  border-color: rgb(255 255 255 / 0.32);
+}
+.field-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(200 247 60 / 0.16);
+}
+.field-input[aria-invalid="true"] {
+  border-color: var(--pink);
+}
+.field-input:disabled {
+  color: var(--muted);
+}
+/* Browser autofill would paint the field yellow or white: hold that off so the page shows through. */
+.field-input:-webkit-autofill,
+.field-input:-webkit-autofill:hover,
+.field-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  transition: background-color 9999s;
+}
+.field-input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 3px rgb(200 247 60 / 0.16);
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: start;
+  gap: 20px 14px;
+}
+.field-hint {
+  color: var(--muted);
+  line-height: 1.4;
+}
+.field-error {
+  color: var(--pink);
+  line-height: 1.4;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 4px;
+}
+
+.account-btn {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.account-btn-main:not(:disabled),
+.account-btn[type="submit"]:not(.account-btn-quiet):not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #0a0a0b;
+  font-weight: 600;
+}
+.account-btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.account-btn:disabled {
+  cursor: progress;
+  color: var(--muted);
+  border-color: rgb(255 255 255 / 0.15);
+}
+.account-btn-quiet {
+  border-color: transparent;
+  padding-inline: 0;
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-btn[class]:not(:disabled):hover {
+    border-color: var(--accent);
+  }
+  .account-btn-quiet:not(:disabled):hover {
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--foreground);
+    text-shadow: var(--edge-text);
+  }
+}
+/* Pending: three dots after the label, quietly pulsing. */
+.account-btn[data-pending] .account-dots i {
+  display: inline-block;
+  animation: account-dot 1s ease-in-out infinite;
+}
+.account-btn[data-pending] .account-dots i:nth-child(2) { animation-delay: 0.15s; }
+.account-btn[data-pending] .account-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes account-dot {
+  50% { opacity: 0.2; }
+}
+
+.account-link {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.3);
+  text-underline-offset: 3px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.account-link-muted {
+  color: var(--muted);
+}
+.account-link:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-link:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+}
+.account-toggle {
+  /* A bigger hit area than the text, without moving anything: padding offset by negative margin. */
+  min-height: 24px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.account-toggle:hover,
+.account-toggle:focus-visible {
+  color: var(--foreground);
+}
+
+/* Messages: a coloured rule at the left, no box. */
+.account-msg {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 1px solid var(--muted);
+  line-height: 1.45;
+}
+.account-msg[data-tone="error"] {
+  border-left-color: var(--pink);
+  color: var(--foreground);
+}
+.account-msg[data-tone="ok"] {
+  border-left-color: var(--accent);
+}
+.account-msg:focus {
+  outline: none;
+}
+
+.account-foot {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+
+/* Account page sections, separated by hairlines. */
+.account-section {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.account-section-title {
+  margin: 0;
+  font: inherit;
+  color: var(--muted);
+}
+.account-dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 0;
+}
+.account-dl dt {
+  color: var(--muted);
+}
+.account-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Signing in and up: one card, the logo's side and the form's side. */
+.auth-page {
+  align-items: center;
+}
+.auth-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  width: min(980px, 100%);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 24px;
+  background: #111213;
+  box-shadow: 0 40px 100px -40px rgb(0 0 0 / 0.9);
+}
+.auth-brand {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  padding: 40px 32px;
+  background:
+    radial-gradient(ellipse 90% 70% at 0 0, rgb(200 247 60 / 0.42), transparent 70%),
+    radial-gradient(ellipse 100% 80% at 100% 100%, rgb(255 92 171 / 0.55), transparent 72%),
+    #0a0a0b;
+}
+.auth-logo {
+  width: auto;
+  height: min(340px, 42dvh);
+}
+.auth-brand p {
+  max-width: 24ch;
+  margin: 0;
+  font-size: 1.1em;
+  line-height: 1.5;
+  text-align: center;
+}
+.auth-main {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  min-width: 0;
+  padding: clamp(28px, 4vw, 52px);
+}
+.auth-main .account-btn[type="submit"]:not(.account-btn-quiet) {
+  width: 100%;
+  min-height: 50px;
+}
+@media (min-width: 901px) {
+  /* Room for the player's disc at the right edge. */
+  .auth-page {
+    padding-inline: 100px;
+  }
+}
+/* Too narrow for two sides (phones, or beside the open player): the logo goes on top. */
+@media (max-width: 820px) {
+  .auth-card {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(480px, 100%);
+  }
+  .auth-brand {
+    padding: 22px;
+  }
+  .auth-brand p {
+    display: none;
+  }
+  .auth-logo {
+    height: 96px;
+  }
+}
+@media (min-width: 821px) and (max-width: 1240px) {
+  :root:has(.player[data-view="box"]) .auth-page {
+    padding-inline: var(--gutter);
+  }
+  :root:has(.player[data-view="box"]) .auth-card {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(480px, 100%);
+  }
+  :root:has(.player[data-view="box"]) .auth-brand {
+    padding: 22px;
+  }
+  :root:has(.player[data-view="box"]) .auth-brand p {
+    display: none;
+  }
+  :root:has(.player[data-view="box"]) .auth-logo {
+    height: 96px;
+  }
+}
+
+/* Account and Settings: each section a card, side by side where they fit. */
+.account-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 18px;
+}
+.account-cards > :not(.account-section),
+.account-cards > [data-full] {
+  grid-column: 1 / -1;
+}
+.account-cards .account-section {
+  align-content: start;
+  padding: 24px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 18px;
+  background: linear-gradient(140deg, rgb(200 247 60 / 0.05), transparent 45%), #121314;
+}
+.account-cards .account-section-title {
+  color: var(--foreground);
+  font-size: 1.2em;
+  font-weight: 600;
+}
+.account-cards .account-head {
+  margin-bottom: 8px;
+}
+
+/* Loading placeholders: hairlines where the fields will be. */
+.account-skeleton {
+  display: grid;
+  gap: 26px;
+}
+.account-skeleton span {
+  display: block;
+  height: 48px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  animation: account-skeleton 1.2s ease-in-out infinite alternate;
+}
+.account-skeleton span:last-child {
+  width: 40%;
+}
+@keyframes account-skeleton {
+  to { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-btn[data-pending] .account-dots i,
+  .account-skeleton span {
+    animation: none;
+  }
+}
+
+/* Touch: the show/hide toggle becomes a full 44px target (still without shifting the label row). */
+@media (pointer: coarse) {
+  .field-top .account-toggle {
+    min-height: 44px;
+    padding: 12px 10px;
+    margin: -12px -10px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Phase 4.2: profile, preferences, library. Same language: hairlines, one
+ * type size, pink only for what is on, focused or playing.
+ * ------------------------------------------------------------------------- */
+
+.account-card[data-wide] {
+  width: min(960px, 100%);
+}
+
+.avatar-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.avatar-controls {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.avatar-controls .account-actions {
+  margin-top: 0;
+}
+label.account-btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  label.account-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+}
+@media (max-width: 420px) {
+  .avatar-form {
+    flex-direction: column;
+  }
+}
+
+/* Favourites: ticked choices as text chips with a hairline. */
+.chips-group {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.chips-group legend {
+  padding: 0;
+  margin-bottom: 10px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  position: relative;
+  cursor: pointer;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.chip span {
+  display: inline-grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: var(--muted);
+  transition: color 0.15s, border-color 0.15s;
+}
+.chip input:checked + span {
+  color: var(--foreground);
+  border-color: var(--accent);
+}
+.chip input:checked + span::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+  vertical-align: middle;
+}
+.chip span {
+  display: inline-flex;
+  align-items: center;
+}
+.chip input:focus-visible + span {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover span {
+    color: var(--foreground);
+  }
+}
+@media (pointer: coarse) {
+  .chip span {
+    min-height: 44px;
+  }
+}
+
+/* Switches (playback preferences) and plain checkboxes, drawn as hairlines. */
+.toggle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 14px;
+}
+.toggle .field-hint {
+  grid-column: 2;
+  margin: 0;
+}
+.toggle label {
+  cursor: pointer;
+}
+.toggle input,
+.check input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.toggle input {
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+}
+.toggle input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s, background-color 0.15s;
+}
+.toggle input:checked {
+  border-color: var(--accent);
+}
+.toggle input:checked::after {
+  transform: translateX(16px);
+  background: var(--accent);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.check input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--charcoal);
+}
+.check input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+.toggle input:focus-visible,
+.check input:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle input::after {
+    transition: none;
+  }
+}
+
+/* Song rows: src/components/player/song-row.css. */
+.row-actions,
+.row-add {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.row-actions form {
+  display: flex;
+  align-items: center;
+}
+/* Playlists */
+.playlist-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.playlist-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.playlist-name {
+  margin: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Playlists (Phase 4.4)                                                      */
+/* ------------------------------------------------------------------------- */
+
+
+.playlist-editor {
+  display: grid;
+  gap: 16px;
+}
+.playlist-add-hint {
+  margin: 4px 0 0;
+}
+
+/* Unsaved order. */
+.playlist-order-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-block: 1px solid var(--accent);
+}

@@ -1,0 +1,271 @@
+/* Search: a pill to type in, filter chips, the best match large, then rows (song-row.css). */
+.discover-form {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 6px 0 20px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #1f2121;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.discover-form:hover {
+  background: #282a2a;
+}
+.discover-form:focus-within {
+  border-color: var(--accent);
+}
+.discover-form svg {
+  width: 24px;
+  flex: none;
+  color: var(--muted);
+}
+.discover-form input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px;
+  outline: none;
+  background: transparent;
+  font-size: max(16px, 1.1em);
+}
+.discover-form input::placeholder {
+  color: var(--muted);
+}
+.discover-form input[type="search"]::-webkit-search-cancel-button {
+  width: 18px;
+  height: 18px;
+  appearance: none;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='m3 3 10 10M13 3 3 13'/%3E%3C/svg%3E") center / contain;
+  cursor: pointer;
+}
+.discover-form button {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0a0a0b;
+  font-weight: 600;
+  cursor: pointer;
+}
+.discover-form button:focus-visible,
+.discover-chips a:focus-visible,
+.top-result-play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* Suggestions while typing: a card under the field, over the page. */
+.search-box {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+.search-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: 64px;
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 8px;
+  max-height: min(520px, 100dvh - var(--header-h) - var(--player-h) - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 18px;
+  background: #1a1c1c;
+  box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.9);
+}
+.search-suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.search-suggestions li:hover,
+.search-suggestions li[aria-selected="true"] {
+  background: rgb(200 247 60 / 0.14);
+}
+.search-suggestion-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+}
+.search-suggestion-art[data-artist] {
+  border-radius: 50%;
+}
+.search-suggestion-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.search-suggestion-art svg {
+  width: 20px;
+  color: var(--muted);
+}
+.search-suggestion-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.search-suggestion-text > * {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-suggestion-text > span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.song-tools .recent-remove svg {
+  width: 14px;
+  height: 14px;
+}
+.recent-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.discover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.discover-chips a {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+}
+.discover-chips a:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.discover-chips a[aria-current] {
+  background: #fff;
+  color: #0a0a0b;
+}
+@media (max-width: 420px) {
+  .discover-form button {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .discover-chips a {
+    min-height: 44px;
+  }
+}
+
+.discover-results {
+  display: grid;
+  gap: 30px;
+}
+.discover-section {
+  display: grid;
+  gap: 12px;
+}
+.discover-section h2 {
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: 600;
+}
+
+.top-result {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(100deg, rgb(200 247 60 / 0.14), rgb(255 255 255 / 0.08) 45%, rgb(255 92 171 / 0.16));
+}
+.top-result-art {
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0d0e0c, #242b12 60%, #5a2440);
+  box-shadow: 0 12px 34px -10px rgb(0 0 0 / 0.8);
+}
+.top-result-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.top-result-text {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+.top-result h3 {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(20px, 2vw, 30px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.top-result p {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-result-play {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0a0a0b;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.top-result-play:hover {
+  transform: scale(1.05);
+}
+.top-result-play svg {
+  width: 30px;
+}
+@media (max-width: 640px) {
+  .top-result {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 14px;
+    padding: 14px;
+  }
+  .top-result-art {
+    width: 80px;
+    height: 80px;
+  }
+  .top-result .song-tools {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: end;
+  }
+  .top-result .song-tag {
+    grid-area: auto;
+    margin-left: 0;
+  }
+}

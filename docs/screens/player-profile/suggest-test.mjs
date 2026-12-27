@@ -1,0 +1,40 @@
+// Suggestions while typing, and the songs played from search. Plays Spotify results and the site's own song; writes only test-account rows.
+import { account, admin, browser, check, finish, retry, sleep } from "./lib.mjs"; const out = process.argv[2];
+await finish(async () => {
+  const u = await account("suggest"), { ev, until, go, shot, send, errors } = await browser(u, out);
+  const opts = () => ev("[...document.querySelectorAll('.search-suggestions li')].map(e=>e.innerText.replace(/\\s*\\n\\s*/g,' / '))");
+  const type = async (t) => { for (const c of t) { await send("Input.dispatchKeyEvent", { type: "char", text: c }); await sleep(90); } };
+  const key = (k, code) => send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: code }).then(() => send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: code }));
+  const own = (await retry(() => admin.from("songs").select("id,title").ilike("title", "%alfa%").not("published_at", "is", null))).data ?? [];
+  // A slow device: typing starts the moment the field appears, before the page's scripts have run.
+  await send("Emulation.setCPUThrottlingRate", { rate: 6 }); await send("Page.navigate", { url: "http://localhost:3123/account/discover" }); await until("location.pathname==='/account/discover'&&!!document.querySelector('#discover-q')"); await ev("document.querySelector('#discover-q').focus()"); await type("alfa");
+  const early = await until("document.querySelector('#discover-q').value==='alfa'&&document.querySelectorAll('.search-suggestions li').length>3", 12000); check("slow device: letters typed before the page is ready still count", early, await ev("document.querySelector('#discover-q').value+'|'+document.activeElement.id"));
+  await send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await go("/account/discover", 1440, 860); check("nothing played yet: the introduction", await ev("/Search for a song/.test(document.querySelector('main').innerText)"));
+  await ev("document.querySelector('#discover-q').focus()"); await type("alfa"); console.log("field:", await ev("document.querySelector('#discover-q').value"));
+  check("typing 'alfa' shows suggestions underneath", await until("document.querySelectorAll('.search-suggestions li').length>3", 8000)); await sleep(700); await shot("suggest"); const o = await opts(); console.log(JSON.stringify(o));
+  check("…with Alfaaz among them", o.some((x) => /^alfaaz/i.test(x)), o); if (own.length) check("…the site's own first", /AQSH/.test(o.find((x) => !/Artist/.test(x))), o);
+  check("…without leaving the page or losing the focus", await ev("location.search===''&&document.activeElement.id==='discover-q'&&document.activeElement.value==='alfa'"));
+  await key("Escape", 27); check("Escape closes the list, the text stays", await ev("!document.querySelector('.search-suggestions')&&document.querySelector('#discover-q').value==='alfa'"));
+  await type("az"); await until("document.querySelectorAll('.search-suggestions li').length>2", 8000); await sleep(1200);
+  const i = (await opts()).findIndex((x) => /\/ Song •/.test(x)); for (let k = 0; k <= i; k++) await key("ArrowDown", 40);
+  const title = await ev("document.querySelector('.search-suggestions [aria-selected=true] b').innerText"); await key("Enter", 13);
+  check("Down and Enter play the chosen song", await until(`document.querySelector('.player')?.dataset.view==='box'&&document.querySelector('.player .player-title').innerText===${JSON.stringify(title)}`, 15000), title);
+  check("…it is listed under 'Played from search'", await until(`document.querySelector('[data-source=recent] .song-title')?.innerText.trim()===${JSON.stringify(title)}`, 4000)); check("…and it plays", await until("document.querySelector('.player').dataset.state==='playing'", 20000)); await shot("recent");
+  check("Next becomes possible: related songs", await until("!document.querySelector('.player [aria-label=Next]').disabled&&!!document.querySelector('.player-queue-toggle')", 15000));
+  await ev("document.querySelector('.player-queue-toggle').click()"); await sleep(400); console.log(JSON.stringify(await ev("[...document.querySelectorAll('.player-queue-item .player-queue-text')].map(e=>e.innerText.replace(/\\n/g,' – '))"))); await shot("related");
+  if (own.length) { await ev("(()=>{const i=document.querySelector('#discover-q');i.focus();i.select()})()"); await type("alfaaz"); await until("[...document.querySelectorAll('.search-suggestions li')].some(e=>/Song on AQSH/.test(e.innerText))", 8000);
+    await ev("[...document.querySelectorAll('.search-suggestions li')].find(e=>/Song on AQSH/.test(e.innerText)).click()"); check("a click on the site's own song plays it in the same box", await until("document.querySelector('.player').dataset.kind==='aqsh'&&document.querySelector('.player').dataset.state==='playing'", 20000)); await shot("own-box");
+    check("Next after the site's own song: songs by the same artist", await until("!document.querySelector('.player [aria-label=Next]').disabled&&document.querySelectorAll('.player-queue-item').length+(+(document.querySelector('.player-queue-toggle .player-muted')?.innerText??0))>1", 15000));
+    await ev("document.querySelector('.player [aria-label=Next]').click()"); check("…and the same box goes on with it", await until("document.querySelector('.player').dataset.kind==='spotify'&&document.querySelector('.player').dataset.state==='playing'", 20000), await ev("document.querySelector('.player').dataset.state")); console.log("next:", await ev("document.querySelector('.player .player-now-text').innerText")); }
+  await go("/account/discover"); const n = await ev("document.querySelectorAll('[data-source=recent] .song-row').length"); check("after a reload the songs are still there, newest first", n === (own.length ? 2 : 1), n);
+  await ev("document.querySelector('[data-source=recent] .song-play').click()"); check("…and play from there", await until("document.querySelector('.player').dataset.state==='playing'", 20000));
+  await ev("document.querySelector('[data-source=recent] [aria-label^=Remove]').click()"); check("one can be removed", await until(`document.querySelectorAll('[data-source=recent] .song-row').length===${n - 1}`, 3000));
+  await ev("document.querySelector('#discover-q').focus()"); await type("arijit"); await until("/Artist/.test(document.querySelector('.search-suggestions li')?.innerText??'')", 8000); await ev("document.querySelector('.search-suggestions li').click()"); check("an artist suggestion searches for them", await until("/q=Arijit/i.test(location.search)&&!!document.querySelector('.top-result,.song-row')", 15000));
+  check("…and the field shows that search", await until("/^arijit/i.test(document.querySelector('#discover-q').value)&&document.querySelector('#discover-q').value.length>6&&!document.querySelector('.search-suggestions')", 5000), await ev("document.querySelector('#discover-q').value"));
+  await go("/account/discover?q=gulabi&in=spotify"); check("a search opened from its address is in the field, with its filter", await until("document.querySelector('#discover-q').value==='gulabi'&&document.querySelector('.search-box [name=in]')?.value==='spotify'", 8000));
+  await go("/account/discover", 390, 800); await ev("document.querySelector('#discover-q').focus()"); await type("alfa"); await until("document.querySelectorAll('.search-suggestions li').length>3", 8000); await sleep(500); await shot("phone-suggest");
+  check("phone: the list fits the screen", await ev("(()=>{const r=document.querySelector('.search-suggestions').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth})()"));
+  const anon = await fetch("http://localhost:3123/api/me/suggest?q=alfa"), rel = await fetch("http://localhost:3123/api/me/related?source=spotify&id=56zZ48jdyY2oDXHVnwg5Di"); check("signed out: no suggestions, no related songs", anon.status === 401 && rel.status === 401, [anon.status, rel.status]);
+  check("no page errors", errors.length === 0, errors);
+});

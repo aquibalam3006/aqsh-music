@@ -1,0 +1,145 @@
+/* The heart and the plus menu (SongActions.tsx). */
+.row-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+/* Glyphs are drawn for the player at 16px; rows show them a little larger. */
+.row-icon[data-heart] svg,
+.row-icon[data-add] svg {
+  width: 20px;
+  height: 20px;
+}
+.row-icon:disabled {
+  color: rgb(255 255 255 / 0.2);
+  cursor: default;
+}
+.row-icon[aria-pressed="true"] {
+  color: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .row-icon:not(:disabled):hover {
+    color: var(--accent);
+  }
+}
+/* The plus button's menu: playlists, and a new one. */
+.add-box {
+  position: relative;
+}
+.add-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(270px, 78vw);
+  scroll-margin: calc(var(--header-h) + 12px) 0 calc(var(--player-h) + 16px);
+  background: #17181a;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+}
+.add-menu ul {
+  max-height: 220px;
+  margin: 0;
+  padding: 6px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.add-menu button {
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.add-menu li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  text-align: left;
+}
+.add-menu li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.add-menu li svg {
+  flex: none;
+  color: var(--accent);
+}
+.add-menu li button:hover,
+.add-menu li button:focus-visible {
+  outline: none;
+  background: rgb(255 255 255 / 0.09);
+}
+.add-menu form {
+  display: flex;
+  align-items: center;
+}
+.add-menu ul + form {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.add-menu input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.add-menu form:focus-within {
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+.add-menu form button {
+  height: 48px;
+  padding: 0 14px;
+  color: var(--accent);
+}
+.add-menu form button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.add-menu .row-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  overflow-wrap: anywhere;
+}
+/* On narrow screens the tools start at the left: open towards the right. */
+@media (max-width: 560px) {
+  .add-menu {
+    right: auto;
+    left: -96px;
+  }
+}
+.row-note {
+  color: var(--muted);
+}
+.row-note[data-tone="error"] {
+  color: var(--pink);
+}
+.row-icon[data-heart][aria-pressed="true"] {
+  color: var(--pink);
+}
+.add-menu {
+  border-radius: 12px;
+  overflow: hidden;
+}
+@media (pointer: coarse) {
+  .row-icon {
+    width: 44px;
+    height: 44px;
+  }
+}
