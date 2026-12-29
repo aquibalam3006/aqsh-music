@@ -3,7 +3,7 @@
  * change), so nobody ever sees a stale or somebody else's page; without a connection a small
  * offline page appears instead. Only the site's own versioned files are kept.
  */
-const CACHE = "aqsh-v2";
+const CACHE = "aqsh-v3";
 const OFFLINE = "/offline.html";
 const SHELL = [OFFLINE, "/brand/aqsh-logo-light.png"];
 
@@ -25,13 +25,14 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
   } else if (url.pathname.startsWith("/_next/static/") || SHELL.includes(url.pathname)) {
-    // File names under /_next/static change with their content, so a kept copy is never out of date.
+    // Kept only if the server calls the file immutable: its name then changes with its content, so a
+    // kept copy is never out of date. The development server's files keep their names when they change.
     event.respondWith(
       caches.match(request).then(
         (hit) =>
           hit ??
           fetch(request).then((response) => {
-            if (response.ok) {
+            if (response.ok && /immutable/.test(response.headers.get("Cache-Control") ?? "")) {
               const copy = response.clone();
               event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
             }
