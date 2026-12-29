@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Artwork } from "@/data/artworks";
 import type { Placement } from "@/lib/collage";
+import { Wordmark } from "@/components/ui/Wordmark";
 import { TileArt } from "./TileArt";
 
 type Props = {
@@ -19,6 +20,10 @@ type Props = {
 export function FloatingCollage({ artworks, placements, selected, onSelect }: Props) {
   return (
     <div className="collage" aria-hidden="true">
+      {/* The name deep inside the sphere: every artwork floats in front of it. */}
+      <div className="hero-word" data-reveal="">
+        <Wordmark />
+      </div>
       {artworks.map((artwork, i) => {
         const p = placements[i];
         if (!p) return null;

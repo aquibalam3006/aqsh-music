@@ -3,8 +3,8 @@ import Link from "next/link";
 export const SCOPE_LABELS = [
   ["all", "All"],
   ["aqsh", "AQSH"],
-  ["spotify", "Spotify"],
   ["youtube", "YouTube"],
+  ["spotify", "Spotify"],
   ["people", "People"],
 ] as const;
 

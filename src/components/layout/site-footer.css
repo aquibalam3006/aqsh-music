@@ -1,0 +1,102 @@
+/* The foot of the pages: a line of text, then the name, centred. */
+.site-footer {
+  overflow: hidden;
+  padding: 0 max(var(--gutter), 3vw) calc(var(--player-h) + clamp(20px, 3vw, 48px));
+  margin-right: var(--player-w);
+}
+.site-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: 24px;
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  color: var(--muted);
+}
+.site-footer-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+.site-footer-row button:hover,
+.site-footer-row button:focus-visible {
+  outline: none;
+  box-shadow: var(--edge-box);
+}
+.site-footer-row svg {
+  width: 1.15em;
+}
+.site-footer-word {
+  display: block;
+  width: 82%;
+  height: auto;
+  /* Lower and wider than the letters' own shape (2.38 with the shadow). */
+  aspect-ratio: 3.12;
+  margin-inline: auto;
+  view-timeline: --footer-word block;
+}
+
+/* Wide screens: the button keeps clear of the player's disc on the right edge. */
+@media (min-width: 901px) {
+  :root:has(.player[data-view="mini"]) .site-footer-row {
+    padding-right: max(0px, 104px - 3vw);
+  }
+}
+
+@media (max-width: 760px) {
+  .site-footer-word {
+    width: 90%;
+    aspect-ratio: 2.37;
+  }
+}
+
+/* Each letter's shadow on the ground, in its own colours: on a black page a dark one would not show. */
+.site-footer-word .wordmark-shadow {
+  filter: blur(5px);
+}
+
+/* The letters rise one after another as the foot scrolls into view (where the browser can tie them to the scroll). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-footer-word .wordmark-shadow {
+      animation: footer-shadow linear both;
+      animation-timeline: --footer-word;
+      animation-range: entry 60% entry 100%;
+    }
+    .site-footer-word .wordmark-letter {
+      animation: footer-letter linear both;
+      animation-timeline: --footer-word;
+      animation-range: entry 0% entry 70%;
+    }
+    .site-footer-word .wordmark-letter[data-letter="q"] {
+      animation-range: entry 8% entry 80%;
+    }
+    .site-footer-word .wordmark-letter[data-letter="s"] {
+      animation-range: entry 16% entry 90%;
+    }
+    .site-footer-word .wordmark-letter[data-letter="h"] {
+      animation-range: entry 24% entry 100%;
+    }
+  }
+}
+@keyframes footer-shadow {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes footer-letter {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
