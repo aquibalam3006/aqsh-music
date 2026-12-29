@@ -16,7 +16,9 @@ import { useEffect, useRef, type RefObject } from "react";
  *   while more than half of the player is on screen (YouTube's rule for
  *   scripted playback). Browsers may still block it (Safari does): the
  *   listener then presses play in the embed.
- * - When the tab is hidden, YouTube pauses (no background playback).
+ * - When the tab is hidden or the phone locked, YouTube pauses, and goes on when
+ *   the listener is back. YouTube's developer policies forbid playing from a
+ *   tab or screen that isn't being viewed.
  *
  * Spotify plays full songs only for people signed in to Spotify (Premium) in
  * this browser; everyone else hears a preview of up to 30 seconds, and the
@@ -151,10 +153,12 @@ export function ExternalPlayer(props: Props) {
       let ready = false;
       let wantPlay = false;
       let visible = false;
+      /** Playing when the tab was hidden: goes on when it is shown again. */
+      let resume = false;
       let first: { id: string; play: boolean } | null = null;
       const tryPlay = () => {
         // Scripted playback only while more than half the player is visible.
-        if (!player || !ready || !wantPlay) return;
+        if (!player || !ready || !wantPlay || document.hidden) return;
         if (!visible) {
           host.scrollIntoView({ block: "center", behavior: "smooth" });
           return;
@@ -168,6 +172,7 @@ export function ExternalPlayer(props: Props) {
           return;
         }
         player.cueVideoById(id);
+        resume = false;
         wantPlay = play;
         tryPlay();
       };
@@ -185,6 +190,7 @@ export function ExternalPlayer(props: Props) {
         },
         pause: () => {
           wantPlay = false;
+          resume = false;
           if (player && ready) player.pauseVideo();
         },
       };
@@ -203,7 +209,16 @@ export function ExternalPlayer(props: Props) {
         if (s === 1 || s === 2) latest.current.onProgress(player.getCurrentTime() || 0, player.getDuration() || 0, s === 1);
       }, 500);
       const onHidden = () => {
-        if (document.visibilityState === "hidden" && player && ready) player.pauseVideo();
+        if (!player || !ready) return;
+        if (document.hidden) {
+          const s = player.getPlayerState();
+          resume = s === 1 || s === 3; // playing or buffering
+          player.pauseVideo();
+          return;
+        }
+        if (resume) wantPlay = true;
+        resume = false;
+        tryPlay();
       };
       document.addEventListener("visibilitychange", onHidden);
       cleanups.push(() => {

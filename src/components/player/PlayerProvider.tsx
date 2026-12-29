@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   canGoNext,
   canGoPrev,
@@ -36,6 +37,10 @@ import {
  *   was deleted or unpublished (marked unavailable and skipped), 200 means the
  *   signed URL expired or the network hiccuped (fetched fresh once), anything
  *   else is a loading error the visitor can retry with play.
+ *
+ * Uploads keep playing with the tab in the background or the phone locked. The
+ * next song has to start within the `ended` event itself: a phone may suspend
+ * the page as soon as nothing is playing.
  *
  * Time and progress are not React state: they change many times a second, so
  * the UI reads them through clock() (see usePlayhead in MusicPlayer).
@@ -263,6 +268,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const id = loaded.current;
       watchdog = window.setTimeout(() => {
         if (loaded.current !== id || !wanted.current || (!audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)) return;
+        // Locked phone or another tab: nobody is there to press play again, so keep waiting for the network.
+        if (document.hidden) return armWatchdog();
         audio.pause();
         setBuffering(false);
         setFailure({ load: s.load, message: "This song is taking too long to load. Press play to try again." });
@@ -295,8 +302,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         pendingSeek.current = null;
       }
     };
+    // flushSync: the effect that starts the next song runs before this event is over (see the top of the file).
     const onEnded = () =>
-      dispatch({ type: "next", auto: true, seed: seed(), skip: latest.current.unavailable, hold: !autoAdvance.current });
+      flushSync(() => dispatch({ type: "next", auto: true, seed: seed(), skip: latest.current.unavailable, hold: !autoAdvance.current }));
     const onVolume = () => {
       setVolumeState(audio.volume);
       setMuted(audio.muted);
