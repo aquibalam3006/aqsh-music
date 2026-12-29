@@ -166,7 +166,9 @@ export function queueReducer(s: QueueState, a: QueueAction): QueueState {
     }
     case "extend": {
       const titles = new Set(s.queue.map((t) => baseTitle(t.title)));
-      const fresh = a.tracks.filter((t) => !s.queue.some((u) => u.id === t.id) && !titles.has(baseTitle(t.title)));
+      // A video's title often starts with the artist ("Alan Walker - Faded"), so it says nothing here: the server has sorted those out.
+      const version = (t: PlayerTrack) => t.external?.source !== "youtube" && titles.has(baseTitle(t.title));
+      const fresh = a.tracks.filter((t) => !s.queue.some((u) => u.id === t.id) && !version(t));
       if (n === 0 || fresh.length === 0) return s;
       return { ...s, queue: [...s.queue, ...fresh], order: [...s.order, ...fresh.map((_, i) => s.queue.length + i)] };
     }

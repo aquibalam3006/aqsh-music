@@ -171,8 +171,14 @@ export function ExternalPlayer(props: Props) {
           first = { id, play };
           return;
         }
-        player.cueVideoById(id);
         resume = false;
+        if (play && visible && !document.hidden) {
+          // In one step: a playVideo() sent right after cueVideoById() gets lost.
+          wantPlay = false;
+          player.loadVideoById(id);
+          return;
+        }
+        player.cueVideoById(id);
         wantPlay = play;
         tryPlay();
       };
@@ -213,7 +219,7 @@ export function ExternalPlayer(props: Props) {
         if (document.hidden) {
           const s = player.getPlayerState();
           resume = s === 1 || s === 3; // playing or buffering
-          player.pauseVideo();
+          // player.pauseVideo();
           return;
         }
         if (resume) wantPlay = true;

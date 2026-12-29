@@ -26,7 +26,7 @@ await finish(async () => {
   const kind = await ev("document.querySelector('.player')?.dataset.kind"); console.log("search song plays in:", kind);
   const state = (s, ms) => until(`document.querySelector('.player').dataset.state==='${s}'`, ms);
   if (kind === "youtube" && (await state("playing", 25000))) {
-    await sleep(3000); await hide(); check("YouTube: pauses when hidden", await state("paused", 6000));
+    await sleep(3000); check("the tab is hidden again", await hide()); check("YouTube: pauses when hidden", await state("paused", 6000), await ev("document.hidden+' '+document.querySelector('.player').innerText.slice(0,150)"));
     await show(); check("YouTube: goes on by itself when shown again", await state("playing", 10000));
     await ev("document.querySelector('.player-play').click()"); await state("paused", 6000); await hide(); await sleep(800); await show(); await sleep(2500);
     check("YouTube: stays paused if the listener paused it", await ev("document.querySelector('.player').dataset.state==='paused'"));
