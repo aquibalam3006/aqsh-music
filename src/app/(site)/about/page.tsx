@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { SignUpLink } from "@/components/pages/SignUpLink";
 import "@/components/pages/pages.css";
 
 export const metadata: Metadata = { title: "About · AQSH", description: "The world behind AQSH Music: songs for late nights, long roads and everything words leave out." };
@@ -46,7 +47,7 @@ export default function AboutPage() {
 
       <div className="about-links">
         <Link href="/work">Listen to the music</Link>
-        <Link href="/signup">Create an account</Link>
+        <SignUpLink />
       </div>
     </main>
   );

@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Search", robots: { index: false } };
  * an API key or token.
  */
 
-const SCOPES = ["all", "aqsh", "spotify", "youtube", "people"] as const;
+const SCOPES = ["all", "aqsh", "youtube", "spotify", "people"] as const;
 type Scope = (typeof SCOPES)[number];
 
 type Params = PageProps<"/account/discover">["searchParams"];
@@ -60,11 +60,11 @@ async function Found({ searchParams }: { searchParams: Params }) {
       </RecentlyPlayed>
     );
   const show = (s: Scope, ready = true) => scope === s || (scope === "all" && ready);
-  // The best match is shown large, once: an AQSH song if one matches, else Spotify's first, else YouTube's.
+  // The best match is shown large, once: an AQSH song if one matches, else YouTube's first (full songs without signing in), else Spotify's.
   const local = show("aqsh") ? searchPublishedSongs(q, 10).then((songs) => songs.filter((s) => s.hasAudio).map(toPlayerTrack)) : Promise.resolve([]);
   const localEmpty = local.then((t) => t.length === 0, () => true);
-  const spotify = show("spotify", spotifyConfigured()) ? searchSpotify(q, account.id) : null;
-  const youtubeTop = localEmpty.then(async (empty) => empty && (!spotify || (await spotify.then((o) => o.status !== "ok" || o.tracks.length === 0))));
+  const youtube = show("youtube", youtubeConfigured()) ? searchYouTube(q, account.id) : null;
+  const spotifyTop = localEmpty.then(async (empty) => empty && (!youtube || (await youtube.then((o) => o.status !== "ok" || o.tracks.length === 0))));
   return (
     // Keyed by the search, so a new search shows its sections loading instead of the old results.
     <div key={`${scope}:${q}`} className="discover-results" data-query={q}>
@@ -73,14 +73,14 @@ async function Found({ searchParams }: { searchParams: Params }) {
           <Local owner={account.id} tracks={local} alone={scope === "aqsh"} />
         </Suspense>
       )}
-      {spotify && (
-        <Suspense fallback={<SectionLoading title="Spotify" source="spotify" />}>
-          <External owner={account.id} source="spotify" outcome={spotify} top={localEmpty} />
+      {youtube && (
+        <Suspense fallback={<SectionLoading title="YouTube" source="youtube" />}>
+          <External owner={account.id} source="youtube" outcome={youtube} top={localEmpty} />
         </Suspense>
       )}
-      {show("youtube", youtubeConfigured()) && (
-        <Suspense fallback={<SectionLoading title="YouTube" source="youtube" />}>
-          <External owner={account.id} source="youtube" outcome={searchYouTube(q, account.id)} top={youtubeTop} />
+      {show("spotify", spotifyConfigured()) && (
+        <Suspense fallback={<SectionLoading title="Spotify" source="spotify" />}>
+          <External owner={account.id} source="spotify" outcome={searchSpotify(q, account.id)} top={spotifyTop} />
         </Suspense>
       )}
       {show("people") && (

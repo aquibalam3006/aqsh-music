@@ -321,6 +321,38 @@ body::before {
       --Ly: max(var(--L), 100dvh);
     }
   }
+  /*
+   * The name inside the sphere, across the middle with 15% of the screen free on each side. It
+   * lies behind every artwork, a little dimmed like something further away. The letters' centre is 41% down the box (the Q's tail hangs below).
+   */
+  .hero-word {
+    --w: min(70vw, 100vw - 2 * var(--player-w) - 32px);
+    --h: calc(var(--w) * 0.29);
+    position: absolute;
+    top: calc(50% - var(--h) * 0.41);
+    left: calc(50% - var(--w) / 2);
+    z-index: 0;
+    width: var(--w);
+    height: var(--h);
+    pointer-events: none;
+  }
+  .hero-word svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0.72;
+  }
+  /* Upright screens: the front artwork is wider than the word, so the word stands on its top edge (the artwork is 0.264 of --L tall). */
+  @media (max-aspect-ratio: 1/1) {
+    .hero-word {
+      --w: min(70vw, (50dvh - var(--L) * 0.132 - var(--header-h) - 16px) / 0.345);
+      --h: calc(var(--w) * 0.368);
+      top: calc(50% - var(--L) * 0.132 - var(--h) * 0.94);
+      z-index: 99;
+    }
+    .hero-word svg {
+      opacity: 1;
+    }
+  }
   .collage-tile {
     position: absolute;
     top: 50%;

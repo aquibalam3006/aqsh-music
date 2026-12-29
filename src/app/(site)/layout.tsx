@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LibraryProvider, LibraryRouteWatcher } from "@/components/player/LibraryProvider";
 import { PlayerProvider } from "@/components/player/PlayerProvider";
@@ -16,6 +17,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <LibraryProvider>
         <SiteHeader />
         {children}
+        <Suspense fallback={null}>
+          <SiteFooter />
+        </Suspense>
         <Suspense fallback={null}>
           <SitePlayer />
         </Suspense>

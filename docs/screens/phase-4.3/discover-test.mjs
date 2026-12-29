@@ -351,7 +351,7 @@ try {
   const q1 = `Harbour ${run}`;
   await search(A, q1);
   let s = await shown(A);
-  check("three separate sections: On AQSH, Spotify, YouTube", Object.keys(s).join() === "aqsh,spotify,youtube", Object.keys(s));
+  check("three separate sections: On AQSH, YouTube, Spotify", Object.keys(s).join() === "aqsh,youtube,spotify", Object.keys(s));
   check("the URL holds the search (reload/share)", (await A.path()) === `/account/discover?q=${encodeURIComponent(q1).replace(/%20/g, "+")}&in=all`, await A.path());
   const L = s.aqsh.rows[0];
   check("AQSH: the uploaded song, tagged 'AQSH upload', plays in the site player", s.aqsh.rows.length === 1 && L.title === local.title && L.artist === artist.name && L.tag === "AQSH upload" && L.action === "Play" && !L.open, L);

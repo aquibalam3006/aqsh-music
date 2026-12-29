@@ -8,6 +8,7 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
  *
  * Choreography (seconds):
  *   0.00  fog haze swells in and settles (opacity, scale 1.15 → 1)
+ *   0.15  the name behind the artworks fades in and settles (opacity, scale 1.12 → 1)
  *   0.20  dominant artwork: an aperture opens (clip-path), the frame grows
  *         0.88 → 1 and the image inside settles from a 1.22 push-in
  *   0.35  brand types in letter by letter
@@ -51,6 +52,7 @@ export function useHeroIntro(heroRef: RefObject<HTMLElement | null>) {
       root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : [];
 
     const fog = hero.querySelector<HTMLElement>(".hero-fog");
+    const word = all(hero, ".hero-word");
     const tiles = all(hero, ".collage-tile");
     const main = hero.querySelector<HTMLElement>(".collage-tile[data-current]");
     const mainArt = main?.firstElementChild as HTMLElement | null | undefined;
@@ -65,7 +67,7 @@ export function useHeroIntro(heroRef: RefObject<HTMLElement | null>) {
     const meta = all(hero, "[data-meta]");
     const controls = all(hero, "[data-control]");
     // Elements with no React-set inline style: safe to clear completely afterwards.
-    const plain = [fog, ...brandChars, ...navItems, activeDot, ...strokes, ...titleChars, ...meta, ...controls]
+    const plain = [fog, ...word, ...brandChars, ...navItems, activeDot, ...strokes, ...titleChars, ...meta, ...controls]
       .filter((el): el is HTMLElement => Boolean(el));
 
     const root = getComputedStyle(document.documentElement);
@@ -91,13 +93,16 @@ export function useHeroIntro(heroRef: RefObject<HTMLElement | null>) {
 
       if (reduced) {
         // One short, still cross-fade: no scale, drift or drawing.
-        tl.fromTo([fog, ...tiles, ...brandChars, ...navItems, ...titleChars, ...meta, ...controls].filter(Boolean),
+        tl.fromTo([fog, ...word, ...tiles, ...brandChars, ...navItems, ...titleChars, ...meta, ...controls].filter(Boolean),
           { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" });
         return;
       }
 
       // Background: the haze swells in and settles.
       if (fog) tl.fromTo(fog, { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1, duration: 2.6, ease: "power2.out" }, 0);
+
+      // The name inside the sphere.
+      tl.fromTo(word, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 2.4, ease: "expo.out" }, 0.15);
 
       // Dominant artwork: aperture opens while the frame grows and the image settles.
       if (main) {
