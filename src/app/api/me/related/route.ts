@@ -4,6 +4,7 @@ import { isExternalId } from "@/lib/external-ref";
 import { isUuid } from "@/lib/profile-validation";
 import { getListener } from "@/server/accounts";
 import { artistOnSpotify, relatedOnSpotify } from "@/server/external/spotify";
+import { relatedOnYouTube } from "@/server/external/youtube-related";
 import { toQueueTrack } from "@/server/external/types";
 import { getPublishedSongsByIds, listPublishedSongs } from "@/server/music/catalogue";
 import { toPlayerTrack } from "@/server/music/player-tracks";
@@ -11,11 +12,11 @@ import { toPlayerTrack } from "@/server/music/player-tracks";
 /*
  * What to play after a song found by searching:
  *
- *   GET /api/me/related?source=spotify|aqsh&id=…&page=0 → { tracks }
+ *   GET /api/me/related?source=spotify|youtube|aqsh&id=…&page=0 → { tracks }
  *
  * Spotify: more by the same artists and from the same album. An upload: the site's other songs, the
- * same artist's first, then that artist's songs on Spotify. YouTube has no such list for pages (and allows only 100 searches a day), so
- * its songs are followed by nothing. For listeners only, like the search itself.
+ * same artist's first, then that artist's songs on Spotify. YouTube: the same
+ * artist's songs on YouTube (see youtube-related.ts). For listeners only, like the search itself.
  */
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -32,6 +33,10 @@ export async function GET(request: NextRequest) {
       const found = await relatedOnSpotify(id, page, listener.id);
       return answer(found.status === "ok" ? found.tracks.map(toQueueTrack) : []);
     }
+    if (source === "youtube" && isExternalId("youtube", id)) {
+      const found = await relatedOnYouTube(id, page, listener.id);
+      return answer(found.status === "ok" ? found.tracks.map(toQueueTrack) : []);
+    }
     if (source === "aqsh" && isUuid(id)) {
       const [[song], all] = await Promise.all([getPublishedSongsByIds([id]), listPublishedSongs()]);
       const others = all.filter((s) => s.id !== id && s.hasAudio);
@@ -42,7 +47,7 @@ export async function GET(request: NextRequest) {
         ...(more?.status === "ok" ? more.tracks.map(toQueueTrack) : []),
       ]);
     }
-    return answer([], source === "youtube" ? 200 : 400);
+    return answer([], 400);
   } catch (error) {
     console.error("[me/related]", error);
     return answer([], 503);

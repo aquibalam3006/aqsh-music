@@ -74,7 +74,7 @@ function reasons(body: string): string[] {
   }
 }
 
-async function searchUpstream(q: string, key: string): Promise<SearchOutcome> {
+async function searchUpstream(q: string, key: string, limit = LIMIT): Promise<SearchOutcome> {
   const params = new URLSearchParams({
     part: "snippet",
     q,
@@ -82,7 +82,7 @@ async function searchUpstream(q: string, key: string): Promise<SearchOutcome> {
     videoCategoryId: "10",
     videoEmbeddable: "true",
     safeSearch: "moderate",
-    maxResults: String(LIMIT),
+    maxResults: String(limit),
     key,
   });
   const r = region();
@@ -92,6 +92,7 @@ async function searchUpstream(q: string, key: string): Promise<SearchOutcome> {
   if (res.ok) {
     const data = JSON.parse(text) as { items?: SearchItem[] };
     const tracks = (data.items ?? []).filter((i) => i.snippet?.liveBroadcastContent !== "upcoming").map(toTrack).filter((t): t is ExternalTrack => !!t);
+    for (const i of data.items ?? []) if (i.id.videoId) keep(i.id.videoId, i.snippet);
     return { status: "ok", tracks, cached: false };
   }
   const why = reasons(text);
@@ -118,6 +119,15 @@ async function searchUpstream(q: string, key: string): Promise<SearchOutcome> {
   return { status: "error", kind: "unavailable", message: "YouTube search isn't available right now. Try again in a little while." };
 }
 
+/** Videos seen in searches, so asking what follows one needs no further request. */
+const known = new Map<string, VideoDetails>();
+function keep(id: string, s: SearchItem["snippet"]) {
+  known.delete(id);
+  known.set(id, { id, title: decodeEntities(s.title), channel: decodeEntities(s.channelTitle), channelId: s.channelId, music: true, artwork: null, durationMs: null, embeddable: true });
+  while (known.size > 2000) known.delete(known.keys().next().value as string);
+}
+export const knownVideo = (id: string): VideoDetails | null => known.get(id) ?? null;
+
 const remember = makeCache(6 * 60 * 60 * 1000);
 
 /** Search YouTube music videos. Never throws: problems come back as an error outcome. */
@@ -139,7 +149,7 @@ export async function searchYouTube(q: string, visitor: string): Promise<SearchO
 }
 
 /** Fresh details for stored YouTube references (Phase 4.4), from videos.list: 1 quota unit per 50 videos. */
-export type VideoDetails = { id: string; title: string; channel: string; artwork: string | null; durationMs: number | null; embeddable: boolean };
+export type VideoDetails = { id: string; title: string; channel: string; channelId: string | null; /** In YouTube's music category. */ music: boolean; artwork: string | null; durationMs: number | null; embeddable: boolean };
 
 /** ISO 8601 durations as YouTube gives them ("PT3M21S"). */
 export function parseIsoDuration(s: string | undefined): number | null {
@@ -176,7 +186,7 @@ export async function lookupYouTubeVideos(ids: string[]): Promise<Map<string, Vi
     }
     type Video = {
       id: string;
-      snippet?: { title?: string; channelTitle?: string; thumbnails?: Record<string, Thumb> };
+      snippet?: { title?: string; channelTitle?: string; channelId?: string; categoryId?: string; thumbnails?: Record<string, Thumb> };
       contentDetails?: { duration?: string };
       status?: { embeddable?: boolean; privacyStatus?: string };
     };
@@ -189,6 +199,8 @@ export async function lookupYouTubeVideos(ids: string[]): Promise<Map<string, Vi
         id: v.id,
         title: decodeEntities(v.snippet?.title ?? "") || "YouTube video",
         channel: decodeEntities(v.snippet?.channelTitle ?? ""),
+        channelId: v.snippet?.channelId ?? null,
+        music: v.snippet?.categoryId === "10",
         artwork: thumb?.url ?? null,
         durationMs: parseIsoDuration(v.contentDetails?.duration),
         embeddable: v.status?.embeddable !== false && v.status?.privacyStatus !== "private",
@@ -198,5 +210,50 @@ export async function lookupYouTubeVideos(ids: string[]): Promise<Map<string, Vi
   } catch (error) {
     console.error("[youtube] videos", error instanceof Error ? `${error.name}: ${error.message.replace(key, "<key>")}` : "request failed");
     return null;
+  }
+}
+
+/** Searches a day that finding related songs may use, of the 100 there are: the rest stay for listeners' own searches. */
+const RELATED_A_DAY = 40;
+let relatedSearches: number[] = [];
+const rememberArtist = makeCache(24 * 60 * 60 * 1000);
+
+/** Ids of an artist's videos: one search, of up to 50 results, a day per artist. Empty when there is none to spare. */
+export async function relatedVideoIds(artist: string, visitor: string): Promise<string[]> {
+  const key = apiKey();
+  if (!key) return [];
+  const none = (message: string): SearchOutcome => ({ status: "error", kind: "unavailable", message });
+  const found = await rememberArtist(`${region() ?? ""}:${artist.toLowerCase()}`, async () => {
+    const day = Date.now() - 24 * 60 * 60 * 1000;
+    relatedSearches = relatedSearches.filter((t) => t > day);
+    if (cooling("youtube") || relatedSearches.length >= RELATED_A_DAY || allowVisitor(`youtube-related:${visitor}`)) return none("No search to spare.");
+    relatedSearches.push(Date.now());
+    try {
+      return await searchUpstream(`${artist} songs`, key, 50);
+    } catch (error) {
+      console.error("[youtube] related", error instanceof Error ? error.name : "request failed");
+      return none("Couldn't reach YouTube.");
+    }
+  });
+  return found.status === "ok" ? found.tracks.map((t) => t.id) : [];
+}
+
+/** Ids of a channel's newest videos, from its uploads playlist: 1 quota unit, not a search. */
+export async function channelVideoIds(channelId: string): Promise<string[]> {
+  const key = apiKey();
+  if (!key || !/^UC[A-Za-z0-9_-]{22}$/.test(channelId) || cooling("youtube")) return [];
+  try {
+    const params = new URLSearchParams({ part: "contentDetails", playlistId: `UU${channelId.slice(2)}`, maxResults: "50", key });
+    const res = await fetch(`${API}/playlistItems?${params}`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const text = await res.text();
+    if (!res.ok) {
+      console.error("[youtube] channel", res.status, reasons(text).join(","));
+      return [];
+    }
+    const data = JSON.parse(text) as { items?: { contentDetails?: { videoId?: string } }[] };
+    return (data.items ?? []).flatMap((i) => i.contentDetails?.videoId ?? []);
+  } catch (error) {
+    console.error("[youtube] channel", error instanceof Error ? error.name : "request failed");
+    return [];
   }
 }
